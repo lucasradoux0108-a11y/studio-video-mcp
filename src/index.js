@@ -8,7 +8,25 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 
+import fsSync from 'node:fs';
+
 const execFileAsync = promisify(execFile);
+
+// Enrichir le PATH pour les lancements depuis une app GUI (Claude Desktop sur macOS)
+const extraPaths = [
+  '/opt/homebrew/bin',
+  '/opt/homebrew/opt/node@22/bin',
+  '/usr/local/bin',
+  path.join(os.homedir(), '.local', 'bin'),
+  path.dirname(process.execPath),
+];
+for (const pyVer of ['3.13', '3.12', '3.11', '3.10']) {
+  const pyBin = path.join(os.homedir(), 'Library', 'Python', pyVer, 'bin');
+  if (fsSync.existsSync(pyBin)) extraPaths.push(pyBin);
+}
+process.env.PATH = [...new Set([...extraPaths, ...(process.env.PATH || '').split(path.delimiter)])]
+  .filter(Boolean)
+  .join(path.delimiter);
 
 const STUDIO_DIR = path.resolve(
   process.env.STUDIO_DIR || path.join(os.homedir(), 'studio-video')
